@@ -1,0 +1,56 @@
+
+name: Build EYAD Launcher APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download EYAD source
+        uses: actions/checkout@v4
+
+      - name: Download native components
+        run: |
+          git clone --depth 1 https://github.com/MojoLauncher/glfw glfw
+          git clone --depth 1 https://github.com/MojoLauncher/mojoexec mojoexec
+          git clone --depth 1 https://github.com/MojoLauncher/MojoSDL sdl
+          git clone --depth 1 https://github.com/MojoLauncher/NoBlocklist NoBlocklist
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android tools
+        run: |
+          sdkmanager "ndk;29.0.14206865" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.5'
+
+      - name: Build EYAD APK
+        run: gradle :app_mojo:assembleFullDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EYAD-LAUNCHER-APK
+          path: app_mojo/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
+          
